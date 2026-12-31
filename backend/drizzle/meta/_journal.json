@@ -22,6 +22,13 @@
       "when": 1798742305932,
       "tag": "0002_modern_phil_sheldon",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798742450507,
+      "tag": "0003_slow_nitro",
+      "breakpoints": true
     }
   ]
 }
