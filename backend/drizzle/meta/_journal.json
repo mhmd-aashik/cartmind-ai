@@ -8,6 +8,13 @@
       "when": 1798741256779,
       "tag": "0000_lying_puck",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798742011976,
+      "tag": "0001_robust_lady_mastermind",
+      "breakpoints": true
     }
   ]
 }

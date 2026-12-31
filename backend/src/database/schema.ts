@@ -6,7 +6,10 @@ import {
   timestamp,
   uuid,
   varchar,
+  vector,
 } from 'drizzle-orm/pg-core';
+
+export const EMBEDDING_DIMENSIONS = 1536;
 
 export const products = pgTable('products', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -17,6 +20,7 @@ export const products = pgTable('products', {
   stock: integer('stock').notNull().default(0),
   unit: varchar('unit', { length: 50 }).notNull(),
   imageUrl: text('image_url'),
+  embedding: vector('embedding', { dimensions: EMBEDDING_DIMENSIONS }),
   createdAt: timestamp('created_at', { withTimezone: true })
     .defaultNow()
     .notNull(),
