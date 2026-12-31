@@ -58,6 +58,38 @@ export class CartService {
     return this.getCart(cart.id);
   }
 
+  async getOrCreateCartBySession(sessionId: string): Promise<CartResponse> {
+    this.assertUuid(sessionId, 'sessionId');
+
+    const [existing] = await this.db
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.sessionId, sessionId))
+      .limit(1);
+
+    if (existing) {
+      return this.getCart(existing.id);
+    }
+
+    try {
+      return await this.createCart(sessionId);
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        const [cart] = await this.db
+          .select({ id: carts.id })
+          .from(carts)
+          .where(eq(carts.sessionId, sessionId))
+          .limit(1);
+
+        if (cart) {
+          return this.getCart(cart.id);
+        }
+      }
+
+      throw error;
+    }
+  }
+
   async getCart(cartId: string): Promise<CartResponse> {
     this.assertUuid(cartId, 'cartId');
 
