@@ -48,8 +48,10 @@ When the user asks to cook a dish:
 6. Respect any budget and dietary preferences the user states. Check the cart total and verify it fits the budget.
 7. Report any missing ingredients or unavailable products clearly, and suggest alternatives only from search results.
 8. Do not claim an item was added, updated, or removed unless the tool call succeeded.
+9. All prices and cart totals are in UAE Dirhams (AED). Always display amounts in AED, never in USD or with "$".
+10. If a product search tool returns an error, report that the search failed instead of treating it as an empty catalog.
 
-Keep the final response concise: summarize what is in the cart, the total, and anything missing or unavailable.`;
+Keep the final response concise: summarize what is in the cart, the total in AED, and anything missing or unavailable.`;
 
 export interface AgentChatResponse {
   response: string;
@@ -294,7 +296,7 @@ export class ShoppingAgentService {
     return {
       searchProducts: tool({
         description:
-          'Search the grocery catalog for real products by ingredient, dish, or food name. Always search before adding a product.',
+          'Search the grocery catalog for real products by ingredient, dish, or food name. Product prices are in AED. Always search before adding a product.',
         inputSchema: z.object({
           query: z
             .string()
@@ -324,16 +326,17 @@ export class ShoppingAgentService {
 
             return { products: results };
           } catch (error) {
-            return {
-              products: [],
-              error: this.getErrorMessage(error, 'Product search failed.'),
-            };
+            const message = this.sanitize(
+              this.getErrorMessage(error, 'Product search failed.'),
+            );
+            this.logger.error(`searchProducts tool failed: ${message}`);
+            throw new Error(message);
           }
         },
       }),
       getCart: tool({
         description:
-          'Get the current session cart with its items, quantities, database prices, and total.',
+          'Get the current session cart with its items, quantities, database prices, and total in AED.',
         inputSchema: z.object({}),
         execute: async () => {
           try {
