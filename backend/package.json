@@ -8,14 +8,14 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
-    "start": "bun --env-file=../.env src/main.ts",
-    "start:dev": "bun --env-file=../.env --watch src/main.ts",
-    "start:prod": "bun --env-file=../.env dist/main.js",
-    "db:generate": "bun --env-file=../.env x drizzle-kit generate",
-    "db:migrate": "bun --env-file=../.env x drizzle-kit migrate",
-    "db:seed": "bun --env-file=../.env src/database/seed.ts",
-    "db:embed": "bun --env-file=../.env src/database/embed.ts",
-    "db:studio": "bun --env-file=../.env x drizzle-kit studio"
+    "start": "bun --env-file=.env src/main.ts",
+    "start:dev": "bun --env-file=.env --watch src/main.ts",
+    "start:prod": "bun --env-file=.env dist/main.js",
+    "db:generate": "bun --env-file=.env x drizzle-kit generate",
+    "db:migrate": "bun --env-file=.env x drizzle-kit migrate",
+    "db:seed": "bun --env-file=.env src/database/seed.ts",
+    "db:embed": "bun --env-file=.env src/database/embed.ts",
+    "db:studio": "bun --env-file=.env x drizzle-kit studio"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

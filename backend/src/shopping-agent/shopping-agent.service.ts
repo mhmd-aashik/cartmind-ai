@@ -91,10 +91,7 @@ export class ShoppingAgentService {
 
       response = result.text;
     } catch (error) {
-      this.logger.error(
-        'AI provider request failed',
-        error instanceof Error ? error.stack : String(error),
-      );
+      this.logProviderError('POST /agent/chat provider request failed', error);
       throw new ServiceUnavailableException(STREAM_ERROR_MESSAGE);
     }
 
@@ -180,12 +177,117 @@ export class ShoppingAgentService {
   }
 
   private handleStreamError(error: unknown): string {
-    this.logger.error(
-      'AI provider stream failed',
-      error instanceof Error ? error.stack : String(error),
+    this.logProviderError(
+      'POST /agent/chat/stream provider request failed',
+      error,
     );
 
     return STREAM_ERROR_MESSAGE;
+  }
+
+  private logProviderError(context: string, error: unknown): void {
+    const details = this.getProviderErrorDetails(error);
+    const status = details.status === undefined ? 'n/a' : details.status;
+    const code = details.code ? `, code=${details.code}` : '';
+    const responseBody = details.responseBody
+      ? `, responseBody=${details.responseBody}`
+      : '';
+    const url = details.url ? `, url=${details.url}` : '';
+
+    this.logger.error(
+      `${context}: provider=openrouter, model=${this.aiService.chatModel}, error=${details.name}, httpStatus=${status}${code}, message=${details.message}${responseBody}${url}`,
+    );
+  }
+
+  private getProviderErrorDetails(error: unknown): {
+    name: string;
+    message: string;
+    status?: number | string;
+    code?: string;
+    responseBody?: string;
+    url?: string;
+  } {
+    let current: unknown = error;
+    const seen = new Set<unknown>();
+
+    while (
+      current &&
+      typeof current === 'object' &&
+      !seen.has(current) &&
+      ('lastError' in current || 'cause' in current)
+    ) {
+      seen.add(current);
+      const wrapped = current as { lastError?: unknown; cause?: unknown };
+      const next = wrapped.lastError ?? wrapped.cause;
+
+      if (!next) {
+        break;
+      }
+
+      current = next;
+    }
+
+    const record =
+      current && typeof current === 'object'
+        ? (current as Record<string, unknown>)
+        : {};
+    const statusValue = record.statusCode ?? record.status;
+    const codeValue = record.code ?? record.errorCode;
+    const responseBodyValue = record.responseBody ?? record.data;
+
+    return {
+      name: typeof record.name === 'string' ? record.name : 'Error',
+      message: this.sanitize(
+        typeof record.message === 'string'
+          ? record.message
+          : String(current),
+      ),
+      status:
+        typeof statusValue === 'number' || typeof statusValue === 'string'
+          ? statusValue
+          : undefined,
+      code: typeof codeValue === 'string' ? this.sanitize(codeValue) : undefined,
+      responseBody:
+        responseBodyValue === undefined
+          ? undefined
+          : this.truncate(
+              this.sanitize(this.stringifyErrorDetail(responseBodyValue)),
+              1000,
+            ),
+      url: typeof record.url === 'string' ? this.sanitize(record.url) : undefined,
+    };
+  }
+
+  private sanitize(value: string): string {
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    let sanitized = value;
+
+    if (apiKey) {
+      sanitized = sanitized.split(apiKey).join('[REDACTED]');
+    }
+
+    return sanitized
+      .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [REDACTED]')
+      .replace(/sk-or-[A-Za-z0-9._-]+/g, '[REDACTED]')
+      .replace(/sk-[A-Za-z0-9_-]{16,}/g, '[REDACTED]');
+  }
+
+  private stringifyErrorDetail(value: unknown): string {
+    if (typeof value === 'string') {
+      return value;
+    }
+
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+
+  private truncate(value: string, maxLength: number): string {
+    return value.length > maxLength
+      ? `${value.slice(0, maxLength)}...`
+      : value;
   }
 
   private createTools(cartId: string) {
