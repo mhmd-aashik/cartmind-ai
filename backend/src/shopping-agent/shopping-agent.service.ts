@@ -4,13 +4,38 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { generateText, stepCountIs, tool } from 'ai';
+import {
+  createUIMessageStream,
+  generateText,
+  stepCountIs,
+  streamText,
+  toUIMessageStream,
+  tool,
+  type UIMessage,
+  type UIMessageChunk,
+} from 'ai';
 import { z } from 'zod';
 import { AIService } from '../ai/ai.service.js';
 import { CartService, type CartResponse } from '../cart/cart.service.js';
 import { ProductsService } from '../products/products.service.js';
 
 const MAX_STEPS = 15;
+const STREAM_ERROR_MESSAGE =
+  'The AI assistant is temporarily unavailable. Please try again later.';
+const STREAM_TIMEOUT = {
+  totalMs: 120_000,
+  firstChunkMs: 30_000,
+  stepMs: 60_000,
+  toolMs: 20_000,
+};
+
+interface CartStreamData {
+  cartId: string;
+  sessionId: string;
+  cart: CartResponse;
+}
+
+type AgentUIMessage = UIMessage<unknown, { cart: CartStreamData }>;
 
 const SYSTEM_PROMPT = `You are CartMind AI, a grocery shopping assistant. Help the user plan meals and populate their shopping cart.
 
@@ -28,6 +53,11 @@ Keep the final response concise: summarize what is in the cart, the total, and a
 
 export interface AgentChatResponse {
   response: string;
+  cart: CartResponse;
+}
+
+export interface AgentStreamResponse {
+  stream: ReadableStream<UIMessageChunk>;
   cart: CartResponse;
 }
 
@@ -65,9 +95,7 @@ export class ShoppingAgentService {
         'AI provider request failed',
         error instanceof Error ? error.stack : String(error),
       );
-      throw new ServiceUnavailableException(
-        'The AI assistant is temporarily unavailable. Please try again later.',
-      );
+      throw new ServiceUnavailableException(STREAM_ERROR_MESSAGE);
     }
 
     const updatedCart = await this.cartService.getCart(cart.id);
@@ -76,6 +104,88 @@ export class ShoppingAgentService {
       response,
       cart: updatedCart,
     };
+  }
+
+  async streamChat(
+    message: string,
+    sessionId?: string,
+    abortSignal?: AbortSignal,
+  ): Promise<AgentStreamResponse> {
+    const currentSessionId = sessionId ?? randomUUID();
+    const cart = await this.cartService.getOrCreateCartBySession(
+      currentSessionId,
+    );
+    const tools = this.createTools(cart.id);
+
+    const result = streamText({
+      model: this.aiService.getChatModel(),
+      system: SYSTEM_PROMPT,
+      prompt: message,
+      tools,
+      stopWhen: stepCountIs(MAX_STEPS),
+      abortSignal,
+      timeout: STREAM_TIMEOUT,
+    });
+
+    const stream = createUIMessageStream<AgentUIMessage>({
+      execute: async ({ writer }) => {
+        writer.write({
+          type: 'data-cart',
+          id: 'cart-initial',
+          data: { cartId: cart.id, sessionId: cart.sessionId, cart },
+          transient: true,
+        });
+
+        writer.merge(
+          toUIMessageStream<typeof tools, AgentUIMessage>({
+            stream: result.stream,
+            tools,
+            sendReasoning: false,
+            onError: (error) => this.handleStreamError(error),
+          }),
+        );
+
+        try {
+          await result.text;
+        } catch {
+          // Stream errors are already emitted as UI message error chunks.
+        }
+
+        if (!abortSignal?.aborted) {
+          try {
+            const updatedCart = await this.cartService.getCart(cart.id);
+
+            writer.write({
+              type: 'data-cart',
+              id: 'cart-final',
+              data: {
+                cartId: updatedCart.id,
+                sessionId: updatedCart.sessionId,
+                cart: updatedCart,
+              },
+              transient: true,
+            });
+          } catch (error) {
+            this.logger.error(
+              'Failed to load final cart for stream',
+              error instanceof Error ? error.stack : String(error),
+            );
+          }
+        }
+      },
+      onError: (error) => this.handleStreamError(error),
+    });
+
+    return { stream, cart };
+  }
+
+  private handleStreamError(error: unknown): string {
+    this.logger.error(
+      'AI provider stream failed',
+      error instanceof Error ? error.stack : String(error),
+    );
+
+    return STREAM_ERROR_MESSAGE;
   }
 
   private createTools(cartId: string) {
