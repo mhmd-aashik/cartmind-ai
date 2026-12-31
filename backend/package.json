@@ -13,6 +13,7 @@
     "start:prod": "bun --env-file=../.env dist/main.js",
     "db:generate": "bun --env-file=../.env x drizzle-kit generate",
     "db:migrate": "bun --env-file=../.env x drizzle-kit migrate",
+    "db:seed": "bun --env-file=../.env src/database/seed.ts",
     "db:studio": "bun --env-file=../.env x drizzle-kit studio"
   },
   "dependencies": {
