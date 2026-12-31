@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { AIModule } from '../ai/ai.module.js';
 import { ProductsController } from './products.controller.js';
 import { ProductsService } from './products.service.js';
 
 @Module({
+  imports: [AIModule],
   controllers: [ProductsController],
   providers: [ProductsService],
   exports: [ProductsService],
