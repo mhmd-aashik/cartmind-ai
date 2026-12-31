@@ -8,14 +8,19 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
-    "start": "bun src/main.ts",
-    "start:dev": "bun --watch src/main.ts",
-    "start:prod": "bun dist/main.js"
+    "start": "bun --env-file=../.env src/main.ts",
+    "start:dev": "bun --env-file=../.env --watch src/main.ts",
+    "start:prod": "bun --env-file=../.env dist/main.js",
+    "db:generate": "bun --env-file=../.env x drizzle-kit generate",
+    "db:migrate": "bun --env-file=../.env x drizzle-kit migrate",
+    "db:studio": "bun --env-file=../.env x drizzle-kit studio"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
@@ -24,6 +29,7 @@
     "@nestjs/schematics": "^12.0.0",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.2"
   }
 }
