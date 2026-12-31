@@ -43,7 +43,7 @@ export function PromptComposer({
 
   return (
     <form onSubmit={submit} className="w-full">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-2 shadow-[0_2px_16px_rgba(0,0,0,0.04)] transition-all duration-200 focus-within:border-emerald-400 focus-within:shadow-[0_4px_24px_rgba(5,150,105,0.08)]">
+      <div className="rounded-2xl border border-neutral-200 bg-white p-2 shadow-[0_2px_16px_rgba(0,0,0,0.04)] transition-all duration-200 focus-within:border-emerald-300 focus-within:ring-4 focus-within:ring-emerald-500/10 focus-within:shadow-[0_4px_24px_rgba(5,150,105,0.08)]">
         <label htmlFor="chat-prompt" className="sr-only">
           Message CartMind
         </label>
@@ -56,7 +56,7 @@ export function PromptComposer({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
-          className="max-h-40 min-h-[48px] w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-6 text-neutral-900 outline-none placeholder:text-neutral-400 disabled:cursor-not-allowed"
+          className="max-h-40 min-h-[48px] w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-6 text-neutral-900 caret-emerald-600 outline-none placeholder:text-neutral-400 focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
         />
 
         <div className="flex items-center justify-between gap-3 px-2 pb-1">

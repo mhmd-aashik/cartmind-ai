@@ -55,6 +55,10 @@ button {
   outline-offset: 2px;
 }
 
+textarea:focus-visible {
+  outline: none;
+}
+
 .scrollbar-subtle {
   scrollbar-width: thin;
   scrollbar-color: #d1d5db transparent;
